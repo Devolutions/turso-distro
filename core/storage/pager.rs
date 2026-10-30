@@ -7435,7 +7435,7 @@ mod ptrmap_tests {
 mod checkpoint_phase_tests {
     use super::*;
     use crate::dialect::cannot_parse::DialectThatCannotParse;
-    use crate::io::{PlatformIO, IO};
+    use crate::io::IO;
     use crate::security::roles::SessionRole;
     use crate::storage::pager::test_writes::commit_new_pages;
     use crate::storage::sqlite3_ondisk::DatabaseHeader;
@@ -7456,7 +7456,7 @@ mod checkpoint_phase_tests {
         }
         #[cfg(not(all(target_os = "windows", feature = "experimental_win_iocp")))]
         {
-            Arc::new(PlatformIO::new().unwrap())
+            Arc::new(crate::io::PlatformIO::new().unwrap())
         }
     }
 
