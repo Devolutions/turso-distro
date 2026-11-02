@@ -343,10 +343,15 @@ unless the database was opened with the `--experimental-autovacuum` flag. Writin
 In `full` mode, commits move free pages to the end of the file and truncate it.
 In `incremental` mode, use `PRAGMA incremental_vacuum` to reclaim free pages.
 
-Like SQLite, the mode is fixed once page 1 of the database file exists: setting the
-pragma after the database has been initialized is silently ignored. Opening a database
-that already has auto-vacuum enabled without the flag logs a warning and opens the
-connection read-only.
+On a new database, setting `full` or `incremental` initializes the mode in a write
+transaction. Existing auto-vacuum databases can switch between those two modes;
+rollback undoes the switch. Changing between `none` and an auto-vacuum mode requires
+`VACUUM`. `VACUUM INTO` also applies the requested mode to its output, without changing
+the source. The bare pragma reports the mode stored in the current transaction,
+not a pending request for the next vacuum.
+
+Opening a database that already has auto-vacuum enabled without the flag logs a
+warning and opens the connection read-only.
 
 ### incremental_vacuum
 
