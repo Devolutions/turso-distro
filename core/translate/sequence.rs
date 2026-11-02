@@ -1221,7 +1221,7 @@ pub(crate) fn emit_drop_sequence_cleanup(
         sqlite_schema_cursor_id,
         sequence_backing_table_name(&resolver.mangle_name(namespace, seq_name)),
     );
-    emit_destroy_sequence(program, namespace, seq_name, root_page);
+    emit_destroy_sequence(program, resolver, namespace, seq_name, root_page);
     Ok(true)
 }
 
@@ -1248,17 +1248,12 @@ fn sequence_backing_table_root_page(
 /// memory.
 fn emit_destroy_sequence(
     program: &mut ProgramBuilder,
+    resolver: &Resolver,
     namespace: NamespaceRef,
     seq_name: &str,
     root_page: i64,
 ) {
-    let former_root_reg = program.alloc_register();
-    program.emit_insn(Insn::Destroy {
-        db: namespace.database_id,
-        root: root_page,
-        former_root_reg,
-        is_temp: 0,
-    });
+    schema::emit_destroy_root_page(program, resolver, namespace.database_id, root_page);
 
     // Remove from the in-memory schema (sequences + tables maps)
     program.emit_insn(Insn::DropSequence {
@@ -1350,7 +1345,7 @@ pub(crate) fn emit_drop_sequence(
             name: seq_name,
         }),
     )?;
-    emit_destroy_sequence(program, namespace, seq_name, root_page);
+    emit_destroy_sequence(program, resolver, namespace, seq_name, root_page);
     Ok(true)
 }
 

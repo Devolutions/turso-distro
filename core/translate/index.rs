@@ -1556,12 +1556,7 @@ pub fn translate_drop_index(
         });
     } else {
         // Destroy index btree
-        program.emit_insn(Insn::Destroy {
-            db: database_id,
-            root: index.root_page,
-            former_root_reg: 0,
-            is_temp: 0,
-        });
+        schema::emit_destroy_root_page(program, resolver, database_id, index.root_page);
     }
 
     // Remove from the Schema any mention of the index

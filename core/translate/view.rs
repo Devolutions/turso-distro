@@ -546,28 +546,19 @@ pub fn translate_drop_view(
     // If this is a materialized view, we need to destroy its btree as well
     // and also clean up its internal tables (aggregate state, MIN/MAX
     // multiset) — those that exist for its shape.
+    let mut root_pages = Vec::new();
     let internal_table_names: Vec<String> = if is_materialized_view {
         if let Some(table) = resolver.with_schema(database_id, |s| {
             s.get_table(namespace.id, &normalized_view_name)
         }) {
             if let Some(btree_table) = table.btree() {
                 // Destroy the btree for the materialized view
-                program.emit_insn(Insn::Destroy {
-                    db: database_id,
-                    root: btree_table.root_page,
-                    former_root_reg: 0, // No autovacuum
-                    is_temp: 0,
-                });
+                root_pages.push(btree_table.root_page);
             }
         } else if let Some(root_page) = resolver.with_schema(database_id, |s| {
             s.incompatible_materialized_view_root(namespace.id, &normalized_view_name)
         }) {
-            program.emit_insn(Insn::Destroy {
-                db: database_id,
-                root: root_page,
-                former_root_reg: 0,
-                is_temp: 0,
-            });
+            root_pages.push(root_page);
         }
 
         // Every node-owned hidden state/multiset table of this view, including
@@ -596,26 +587,22 @@ pub fn translate_drop_view(
                 .collect()
         });
         for index in &internal_indexes {
-            program.emit_insn(Insn::Destroy {
-                db: database_id,
-                root: index.root_page,
-                former_root_reg: 0, // No autovacuum
-                is_temp: 0,
-            });
+            root_pages.push(index.root_page);
         }
 
         if let Some(internal_table) = resolver.with_schema(database_id, |s| {
             s.get_table(NamespaceId::ROOT, internal_table_name)
         }) {
             if let Some(internal_btree) = internal_table.btree() {
-                program.emit_insn(Insn::Destroy {
-                    db: database_id,
-                    root: internal_btree.root_page,
-                    former_root_reg: 0, // No autovacuum
-                    is_temp: 0,
-                });
+                root_pages.push(internal_btree.root_page);
             }
         }
+    }
+
+    // Relocation must not move another root that this statement will destroy.
+    root_pages.sort_unstable_by(|a, b| b.cmp(a));
+    for root_page in root_pages {
+        schema::emit_destroy_root_page(program, resolver, database_id, root_page);
     }
 
     let cmd_context = CmdContext::new(connection, resolver, database_id);

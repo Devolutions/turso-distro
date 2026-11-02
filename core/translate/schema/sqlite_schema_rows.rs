@@ -75,6 +75,86 @@ impl Catalog for SqliteCatalog {
     }
 }
 
+/// Destroys the b-tree with root page `root_page`. If auto-vacuum moves
+/// another root page into its place, the `sqlite_schema` row of the moved
+/// b-tree is pointed at `root_page` (SQLite's destroyRootPage).
+pub(crate) fn emit_destroy_root_page(
+    program: &mut ProgramBuilder,
+    resolver: &Resolver,
+    database_id: usize,
+    root_page: i64,
+) {
+    let moved_root_reg = program.alloc_register();
+    program.emit_insn(Insn::Destroy {
+        db: database_id,
+        root: root_page,
+        former_root_reg: moved_root_reg,
+        is_temp: 0,
+    });
+
+    let done_label = program.allocate_label();
+    program.emit_insn(Insn::IfNot {
+        reg: moved_root_reg,
+        target_pc: done_label,
+        jump_if_null: true,
+    });
+    let cursor_id = open_sqlite_schema_for_write(program, resolver, database_id);
+    program.emit_insn(Insn::Rewind {
+        cursor_id,
+        pc_if_empty: done_label,
+    });
+    let loop_label = program.allocate_label();
+    let next_label = program.allocate_label();
+    program.preassign_label_to_next_insn(loop_label);
+    let column_regs = program.alloc_registers(5);
+    program.emit_column_or_rowid(cursor_id, 3, column_regs + 3);
+    program.emit_insn(Insn::Ne {
+        lhs: column_regs + 3,
+        rhs: moved_root_reg,
+        target_pc: next_label,
+        flags: CmpInsFlags::default(),
+        collation: CollationSeq::for_internal_values(),
+    });
+    for column in [0, 1, 2, 4] {
+        program.emit_column_or_rowid(cursor_id, column, column_regs + column);
+    }
+    program.emit_insn(Insn::Integer {
+        value: root_page,
+        dest: column_regs + 3,
+    });
+    let record_reg = program.alloc_register();
+    program.emit_insn(Insn::MakeRecord {
+        start_reg: to_u32(column_regs),
+        count: to_u32(5),
+        dest_reg: to_u32(record_reg),
+        index_name: None,
+        affinity_str: None,
+    });
+    let rowid_reg = program.alloc_register();
+    program.emit_insn(Insn::RowId {
+        cursor_id,
+        dest: rowid_reg,
+    });
+    program.emit_insn(Insn::Insert {
+        cursor: cursor_id,
+        key_reg: rowid_reg,
+        record_reg,
+        flag: InsertFlags::new(),
+        table_name: SQLITE_TABLEID.to_string(),
+    });
+    program.emit_insn(Insn::Goto {
+        target_pc: done_label,
+    });
+    program.preassign_label_to_next_insn(next_label);
+    program.emit_insn(Insn::Next {
+        cursor_id,
+        pc_if_next: loop_label,
+        fullscan: false,
+        is_index: false,
+    });
+    program.preassign_label_to_next_insn(done_label);
+}
+
 /// Writes the row of a new table and a row for each of its automatic
 /// indexes.
 fn emit_create_table_rows(
