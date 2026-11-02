@@ -2197,6 +2197,9 @@ impl ProgramBuilder {
                 Insn::IfNeg { target_pc, .. } => {
                     resolve(target_pc, "IfNeg")?;
                 }
+                Insn::IncrVacuum { target_pc, .. } => {
+                    resolve(target_pc, "IncrVacuum")?;
+                }
                 Insn::Next { pc_if_next, .. } => {
                     resolve(pc_if_next, "Next")?;
                 }

@@ -340,13 +340,28 @@ Auto-vacuum is experimental: setting a mode other than `none` fails with
 `Autovacuum is not enabled. Use --experimental-autovacuum flag to enable it.`
 unless the database was opened with the `--experimental-autovacuum` flag. Writing
 `none` is always allowed, and unrecognized names or numbers are treated as `none`.
-The `incremental` mode can be set but is not supported yet: the next write fails with
-`Incremental auto-vacuum is not supported`.
+In `full` mode, commits move free pages to the end of the file and truncate it.
+In `incremental` mode, use `PRAGMA incremental_vacuum` to reclaim free pages.
 
 Like SQLite, the mode is fixed once page 1 of the database file exists: setting the
 pragma after the database has been initialized is silently ignored. Opening a database
 that already has auto-vacuum enabled without the flag logs a warning and opens the
 connection read-only.
+
+### incremental_vacuum
+
+Reclaims up to `N` free pages from an auto-vacuum database. With no count, a
+non-positive count, or a count outside the signed 32-bit range, it reclaims all
+free pages. It has no effect when auto-vacuum is disabled.
+
+```sql
+PRAGMA incremental_vacuum;
+PRAGMA incremental_vacuum(10);
+```
+
+The database must be opened with experimental auto-vacuum enabled. Each step
+returns a row with no columns. Changes participate in the current transaction,
+including rollback and savepoints.
 
 ### cache_size
 
