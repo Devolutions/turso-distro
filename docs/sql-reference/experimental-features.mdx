@@ -23,6 +23,7 @@ Some Turso features are still experimental and must be explicitly enabled before
 | Without Rowid | `without_rowid` | `WITHOUT ROWID` tables |
 | Multi-Process WAL | `multiprocess_wal` | [Multi-Process Access](/docs/sql-reference/multiprocess-access) — share a database file between OS processes via a shared WAL coordinator |
 | MVCC Passive Checkpoint | `mvcc_passive_checkpoint` | Passive checkpointing under MVCC (`journal_mode=mvcc`) |
+| Rollback-journal compatibility | `rollback_journal` | Keep SQLite rollback-journal databases in that mode, with SQLite-compatible file locks. |
 
 <Info>
 Triggers are no longer experimental as of Turso 0.7 — [CREATE TRIGGER](/docs/sql-reference/statements/create-trigger) and [DROP TRIGGER](/docs/sql-reference/statements/drop-trigger) work without any flag.
@@ -53,6 +54,12 @@ tursodb \
 ```
 
 The encryption flag enables the feature; it does not configure encryption. Supply both cipher and key in the database URI or binding open options. A database's encryption identity and encrypted page layout cannot change after open. Encryption PRAGMA assignments are rejected. Key-bearing CLI URIs can expose credentials through process arguments and shell history.
+
+Use `--rollback-journal` to share a rollback-journal database with SQLite.
+The Rust local builder exposes `.rollback_journal(true)`, and SDK feature lists
+accept `rollback_journal`. This option does not convert an existing WAL or MVCC
+database to rollback-journal mode. Turso still uses a WAL internally while it
+holds SQLite's exclusive lock, and checkpoints it before releasing that lock.
 
 ## Rust SDK
 
@@ -131,6 +138,18 @@ TursoDB db = TursoDB.createWithEncryption(
 Give both the cipher and the key. If you give only one of them, or a key that is not valid for the cipher, the method throws an `SQLException` and does not create the database file.
 
 ## .NET SDK
+
+Local connections accept a comma-separated `Experimental Features` option:
+
+```csharp
+using var connection = new TursoConnection(
+    "Data Source=database.db;Experimental Features=rollback_journal,autovacuum,vacuum");
+connection.Open();
+```
+
+`SqliteConnection` accepts the same option. All pooled connections to the same
+file must use the same features. Use `Sync Experimental Features` instead for
+embedded replicas; direct remote connections do not accept local feature flags.
 
 The .NET binding supports encryption through the `Encryption Cipher` and `Encryption Key` connection string options:
 
