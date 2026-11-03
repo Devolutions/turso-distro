@@ -356,6 +356,7 @@ pub fn translate_create_view(
     if_not_exists: bool,
     connection: &Arc<crate::Connection>,
     program: &mut ProgramBuilder,
+    source_text: Option<&str>,
 ) -> Result<()> {
     // TEMP views always live in the temp schema. The parser rejects
     // CREATE TEMP VIEW with a database name other than "temp".
@@ -429,6 +430,7 @@ pub fn translate_create_view(
             written_name: &view_name.name,
             columns,
             select: select_stmt,
+            source_text,
         }),
     )?;
 

@@ -10708,7 +10708,7 @@ fn parse_schema_sql_for_alter(
 }
 
 pub fn op_function(
-    _program: &Program,
+    program: &Program,
     state: &mut ProgramState,
     insn: &Insn,
     connection: &Arc<Connection>,
@@ -11925,6 +11925,14 @@ pub fn op_function(
             state.registers.set_int(*dest + 3, *root_page);
 
             if let Some(new_sql) = new_sql {
+                let new_sql = match sql {
+                    Value::Text(old) if connection.db.in_rollback_journal_mode() => {
+                        connection.dialect().preserve_alter_sql(
+                            old.as_str(), new_sql, &program.sql,
+                        )
+                    }
+                    _ => new_sql,
+                };
                 state.registers.set_text(*dest + 4, Text::from(new_sql))?;
             } else {
                 state.registers.set_value(*dest + 4, sql.clone());

@@ -238,6 +238,18 @@ pub trait Dialect: Send + Sync + 'static {
         format_table_sql(tbl_name, body)
     }
 
+    /// Keeps the source spelling of a CREATE statement when it describes
+    /// the same object as `rendered`. Used by rollback-journal compatibility.
+    fn preserve_create_sql(&self, _input: &str, rendered: String) -> String {
+        rendered
+    }
+
+    /// Edits stored SQL without reformatting it, when `statement` is an
+    /// ALTER statement and the result still describes `rendered`.
+    fn preserve_alter_sql(&self, _old: &str, rendered: String, _statement: &str) -> String {
+        rendered
+    }
+
     /// Produce stored SQL after the engine rewrites a `CREATE TABLE` AST.
     ///
     /// Schema rewrites cannot reuse the original frontend text because it no

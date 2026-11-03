@@ -10,10 +10,20 @@ use turso_parser::{lexer::Lexer, parser::Parser, token::TokenType};
 
 pub use turso_core::dialect::{SQLITE_VERSION, SQLITE_VERSION_NUMBER};
 
+mod schema_text;
+
 /// The SQLite dialect.
 pub struct SqliteDialect;
 
 impl Dialect for SqliteDialect {
+    fn preserve_create_sql(&self, input: &str, rendered: String) -> String {
+        schema_text::create_sql(input, rendered)
+    }
+
+    fn preserve_alter_sql(&self, old: &str, rendered: String, statement: &str) -> String {
+        schema_text::alter_sql(old, rendered, statement)
+    }
+
     fn name(&self) -> &'static str {
         "sqlite"
     }

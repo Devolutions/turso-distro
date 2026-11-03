@@ -253,6 +253,7 @@ pub struct CreateIndex<'a> {
     /// the index stores it in tbl_name, as in SQLite.
     pub declared_table: &'a str,
     pub statement: &'a ast::Stmt,
+    pub source_text: Option<&'a str>,
     pub root_reg: usize,
 }
 
@@ -303,6 +304,7 @@ pub struct CreateView<'a> {
     pub written_name: &'a ast::Name,
     pub columns: &'a [ast::IndexedColumn],
     pub select: &'a ast::Select,
+    pub source_text: Option<&'a str>,
 }
 
 /// A new materialized view. The statement writes the engine tables that

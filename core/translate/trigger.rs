@@ -100,6 +100,7 @@ pub fn translate_create_trigger(
     program: &mut ProgramBuilder,
     commands: &[ast::TriggerCmd],
     when_clause: Option<&ast::Expr>,
+    source_text: Option<&str>,
 ) -> Result<()> {
     let normalized_trigger_name = normalize_ident(trigger_name.name.as_str());
     if is_reserved_object_name(
@@ -150,6 +151,10 @@ pub fn translate_create_trigger(
         when_clause,
         commands,
     );
+    let sql = match source_text {
+        Some(input) => resolver.catalog.dialect.preserve_create_sql(input, sql),
+        None => sql,
+    };
     // Temp triggers are allowed to reference tables in other databases.
     if target_table_database_id != database_id && database_id != crate::TEMP_DB_ID {
         let table_db_name = tbl_name

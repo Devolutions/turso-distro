@@ -557,6 +557,14 @@ fn emit_update_of_stored_sql(
     let escaped_name = escape_sql_string_literal(update.name);
     let schema_table = schema_table_name_for_db(ctx.resolver, update.database_id);
     let escaped_sql = escape_sql_string_literal(update.sql);
+    let new_sql = if ctx.connection.db.in_rollback_journal_mode() {
+        format!(
+            "turso_alter_table_sql(sql, '{escaped_sql}', '{}')",
+            escape_sql_string_literal(update.statement)
+        )
+    } else {
+        format!("'{escaped_sql}'")
+    };
     let tbl_name_update = match update.new_tbl_name {
         Some(tbl_name) => format!(", tbl_name = '{}'", escape_sql_string_literal(tbl_name)),
         None => String::new(),
@@ -564,7 +572,7 @@ fn emit_update_of_stored_sql(
     let update_stmt = format!(
         r#"
             UPDATE {schema_table}
-            SET sql = '{escaped_sql}'{tbl_name_update}
+            SET sql = {new_sql}{tbl_name_update}
             WHERE name = '{escaped_name}' COLLATE NOCASE AND type = '{object_type}'
         "#,
     );

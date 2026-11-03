@@ -90,6 +90,12 @@ fn emit_create_table_rows(
     // SQLite stores the name with the case that the statement gave it.
     let stored_name = resolver.mangle_name(namespace, table.written_name.as_str());
     let sql = table_sql(resolver, namespace, table)?;
+    let sql = match table.text {
+        TableText::Statement(input) if ctx.connection.db.in_rollback_journal_mode() => {
+            resolver.catalog.dialect.preserve_create_sql(input, sql)
+        }
+        _ => sql,
+    };
 
     let sqlite_schema_cursor_id = ctx.sqlite_schema_cursor(program);
     let cdc_table = prepare_cdc_if_necessary(
@@ -177,6 +183,10 @@ fn emit_create_index_row(
         resolver.name_in_sql(namespace, index.written_name),
         resolver.name_in_sql(namespace, index.written_table),
     );
+    let sql = match index.source_text {
+        Some(input) => resolver.catalog.dialect.preserve_create_sql(input, sql),
+        None => sql,
+    };
 
     let sqlite_schema_cursor_id = ctx.sqlite_schema_cursor(program);
     let cdc_table = prepare_cdc_if_necessary(
@@ -713,6 +723,10 @@ fn emit_create_view_row(
         view.columns,
         view.select,
     );
+    let sql = match view.source_text {
+        Some(input) => resolver.catalog.dialect.preserve_create_sql(input, sql),
+        None => sql,
+    };
 
     let sqlite_schema_cursor_id = ctx.sqlite_schema_cursor(program);
     emit_schema_entry(

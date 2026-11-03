@@ -104,6 +104,7 @@ pub fn translate_create_index(
     connection: &Arc<crate::Connection>,
     resolver: &Resolver,
     stmt: ast::Stmt,
+    source_text: Option<&str>,
 ) -> crate::Result<()> {
     let written_stmt = stmt.clone();
     let ast::Stmt::CreateIndex {
@@ -361,6 +362,7 @@ pub fn translate_create_index(
             written_table: &original_tbl_name,
             declared_table: tbl.name.as_str(),
             statement: &written_stmt,
+            source_text,
             root_reg: root_page_reg,
         }),
     )?;

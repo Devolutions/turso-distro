@@ -273,6 +273,7 @@ pub(crate) fn resolve_builtin_function_name(
         "turso_version" => Ok(Some(Func::Scalar(ScalarFunc::TursoVersion))),
         "sqlite_source_id" => Ok(Some(Func::Scalar(ScalarFunc::SqliteSourceId))),
         "replace" => Ok(Some(Func::Scalar(ScalarFunc::Replace))),
+        "turso_alter_table_sql" => Ok(Some(Func::Scalar(ScalarFunc::AlterTableSql))),
         "likely" => Ok(Some(Func::Scalar(ScalarFunc::Likely))),
         "likelihood" => Ok(Some(Func::Scalar(ScalarFunc::Likelihood))),
         "unlikely" => Ok(Some(Func::Scalar(ScalarFunc::Unlikely))),
@@ -758,6 +759,27 @@ pub fn call_builtin_scalar(
                 args[1].get_value(),
                 args[2].get_value(),
             )?)
+        }
+        ScalarFunc::AlterTableSql => {
+            let [old, rendered, statement] = args else {
+                return Err(LimboError::InternalError(
+                    "turso_alter_table_sql() takes three arguments".into(),
+                ));
+            };
+            let (Value::Text(rendered), Value::Text(statement)) =
+                (rendered.get_value(), statement.get_value())
+            else {
+                return Err(LimboError::InternalError(
+                    "turso_alter_table_sql() takes TEXT arguments".into(),
+                ));
+            };
+            let sql = match old.get_value() {
+                Value::Text(old) => connection.dialect().preserve_alter_sql(
+                    old.as_str(), rendered.as_str().to_string(), statement.as_str(),
+                ),
+                _ => rendered.as_str().to_string(),
+            };
+            Ok(Value::build_text(sql))
         }
         ScalarFunc::StrfTime => Ok(exec_strftime(context.clock, registers_to_ref_values(args))),
         ScalarFunc::Printf => exec_printf(args),

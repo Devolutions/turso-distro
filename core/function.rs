@@ -1074,6 +1074,8 @@ pub enum ScalarFunc {
     ConnTxnId,
     IsAutocommit,
     SequenceWatermark,
+    /// Preserves the stored SQL text when an ALTER statement changes it.
+    AlterTableSql,
     // Test type functions (for custom type system testing)
     TestUintEncode,
     TestUintDecode,
@@ -1213,6 +1215,7 @@ impl Deterministic for ScalarFunc {
             ScalarFunc::ConnTxnId => false, // depends on connection state
             ScalarFunc::IsAutocommit => false, // depends on connection state
             ScalarFunc::SequenceWatermark => false, // depends on active MVCC transactions
+            ScalarFunc::AlterTableSql => true,
             ScalarFunc::TestUintEncode | ScalarFunc::TestUintDecode | ScalarFunc::StringReverse => {
                 true
             }
@@ -1271,6 +1274,7 @@ impl ScalarFunc {
     /// How the type of the function's result follows from its arguments.
     pub fn result_type(&self) -> ResultType {
         match self {
+            Self::AlterTableSql => ResultType::Declared(ReturnType::Text),
             Self::Coalesce | Self::IfNull | Self::Min | Self::Max => ResultType::OneOfTheArguments,
             Self::Iif => ResultType::OneOfTheIifValues,
             Self::Nullif
@@ -1406,6 +1410,7 @@ impl ScalarFunc {
     /// `concat`, compares nothing.
     pub fn compares_or_combines_array_elements(&self) -> bool {
         match self {
+            Self::AlterTableSql => false,
             Self::Array
             | Self::ArraySetElement
             | Self::ArrayAppend
@@ -1618,6 +1623,7 @@ impl Display for ScalarFunc {
             Self::ConnTxnId => "conn_txn_id",
             Self::IsAutocommit => "is_autocommit",
             Self::SequenceWatermark => "sequence_watermark_experimental",
+            Self::AlterTableSql => "turso_alter_table_sql",
             Self::TestUintEncode => "test_uint_encode",
             Self::TestUintDecode => "test_uint_decode",
             #[cfg(feature = "test_helper")]
@@ -1740,7 +1746,7 @@ impl ScalarFunc {
             | Self::GetByte
             | Self::TimeDiff => &[2],
             // 3-arg
-            Self::Replace | Self::SetByte => &[3],
+            Self::Replace | Self::SetByte | Self::AlterTableSql => &[3],
             // Multi-arity (one row per valid arity)
             Self::Like => &[2, 3],
             Self::Trim | Self::LTrim | Self::RTrim | Self::Round | Self::Unhex => &[1, 2],

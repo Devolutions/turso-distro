@@ -348,6 +348,7 @@ fn translate_statement(
         }
     }
 
+    let source_text = connection.db.in_rollback_journal_mode().then_some(input);
     match stmt {
         ast::Stmt::AlterTable(alter) => {
             translate_alter_table(alter, resolver, program, connection, input)?;
@@ -372,7 +373,7 @@ fn translate_statement(
             translate_tx_commit(name, resolver.schema(), resolver, program)?
         }
         ast::Stmt::CreateIndex { .. } => {
-            translate_create_index(program, connection, resolver, stmt)?;
+            translate_create_index(program, connection, resolver, stmt, source_text)?;
         }
         ast::Stmt::CreateTable {
             temporary,
@@ -413,6 +414,7 @@ fn translate_statement(
             program,
             &commands,
             when_clause.as_deref(),
+            source_text,
         )?,
         ast::Stmt::CreateView {
             view_name,
@@ -429,6 +431,7 @@ fn translate_statement(
             if_not_exists,
             connection,
             program,
+            source_text,
         )?,
         ast::Stmt::CreateMaterializedView {
             view_name,
