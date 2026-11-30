@@ -822,6 +822,7 @@ public class SqliteDataReader : DbDataReader
         _statement = null;
         _currentStatementRowsAffectedCounted = false;
 
+        TursoStatementHandle? statement = null;
         try
         {
             while (_remainingSql.Count > 0)
@@ -831,7 +832,7 @@ public class SqliteDataReader : DbDataReader
                 if (_command.TryHandleFacadeStatement(sql, out var rewrittenSql))
                     continue;
 
-                var statement = _command.PrepareSingleStatement(rewrittenSql);
+                statement = _command.PrepareSingleStatement(rewrittenSql);
                 if (TursoBindings.GetFieldCount(statement) > 0)
                 {
                     _statement = statement;
@@ -854,7 +855,7 @@ public class SqliteDataReader : DbDataReader
         }
         catch (TursoException ex)
         {
-            _statement?.Dispose();
+            statement?.Dispose();
             _statement = null;
             _hasPrefetchedRow = false;
             _remainingSql.Clear();
