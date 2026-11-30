@@ -292,6 +292,7 @@ public class SqliteCommand : DbCommand
 
         var recordsAffected = 0;
         var statements = SplitStatements(CommandText);
+        TursoStatementHandle? statement = null;
         try
         {
             for (var i = 0; i < statements.Count; i++)
@@ -299,7 +300,7 @@ public class SqliteCommand : DbCommand
                 if (TryHandleFacadeStatement(statements[i], out var sql))
                     continue;
 
-                var statement = PrepareSingleStatement(sql);
+                statement = PrepareSingleStatement(sql);
                 if (TursoBindings.GetFieldCount(statement) > 0)
                 {
                     _hasOpenReader = true;
@@ -318,6 +319,7 @@ public class SqliteCommand : DbCommand
         }
         catch (TursoException ex)
         {
+            statement?.Dispose();
             throw ToSqliteException(ex);
         }
 
