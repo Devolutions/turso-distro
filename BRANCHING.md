@@ -41,11 +41,13 @@ The NuGet package version is the release tag without `v`. For prereleases the re
 
 ## Release flow
 
-1. Sync the upstream mirror branch and upstream tags (`.github/workflows/sync-turso-upstream.yml`, or locally):
+1. Sync the upstream mirror branch and upstream tags to `origin` (`.github/workflows/sync-turso-upstream.yml`, or locally):
 
    ```powershell
-   .\scripts\Sync-TursoUpstream.ps1 -SyncTags
+   .\scripts\Sync-TursoUpstream.ps1 -SyncTags -Push
    ```
+
+   Confirm the target `upstream/vX.Y.Z` tag exists on `origin` before building. Omitting `-Push` only updates local refs.
 
 2. Create a patch branch from the upstream release tag without switching the downstream `master` worktree:
 
