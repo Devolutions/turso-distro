@@ -17240,6 +17240,11 @@ pub fn op_integrity_check(
             }
 
             for page_number in 2..=integrity_check_state.db_size {
+                // Without pointer-map support, keep the read-only fallback
+                // from reporting those pages as unused.
+                if !cfg!(feature = "autovacuum") && integrity_check_state.auto_vacuum {
+                    break;
+                }
                 #[cfg(feature = "autovacuum")]
                 let is_ptrmap_page = integrity_check_state.auto_vacuum
                     && target_pager.is_ptrmap_page(page_number as u32);
@@ -20643,6 +20648,54 @@ mod tests {
     use crate::vdbe::builder::{ProgramBuilder, ProgramBuilderOpts};
     use crate::vdbe::{BranchOffset, PrepareContext};
     use crate::{MemoryIO, IO};
+
+    #[cfg(all(feature = "fs", not(feature = "autovacuum")))]
+    #[test]
+    fn integrity_check_without_autovacuum_support_keeps_readonly_checks() {
+        let db = crate::Database::open_file(
+            Arc::new(MemoryIO::new()),
+            ":memory:",
+            Arc::new(crate::dialect::cannot_parse::DialectThatCannotParse),
+        )
+        .unwrap();
+        let connection = db
+            .connect(crate::ConnectOpts::new(crate::SessionRole::Superuser))
+            .unwrap();
+        let pager = connection.get_pager();
+        let program = empty_program();
+        for auto_vacuum in [false, true] {
+            // The walk reached page 3; page 2 is a pointer map only in an
+            // auto-vacuum database. Without that feature we cannot check it.
+            let mut checked = IntegrityCheckState::new(3, auto_vacuum);
+            checked.page_reference.insert(3, 1);
+            let mut state = ProgramState::new(1, 0);
+            *state.active_op_state.integrity_check() =
+                OpIntegrityCheckState::CheckingBTreeStructure {
+                    errors: vec![],
+                    current_root_idx: 0,
+                    current_dropped_idx: 0,
+                    state: Box::new(checked),
+                };
+            let insn = Insn::IntegrityCk {
+                data: Box::new(IntegrityCkData {
+                    db: MAIN_DB_ID,
+                    max_errors: 10,
+                    roots: Vec::new(),
+                    dropped_roots: Vec::new(),
+                    message_register: 0,
+                }),
+            };
+            op_integrity_check(&program, &mut state, &insn, &connection, &pager).unwrap();
+            if auto_vacuum {
+                assert_eq!(state.get_register(0).get_value(), &Value::Null);
+            } else {
+                assert!(
+                    state.get_register(0).get_value().to_string().contains("Page 2: never used"),
+                    "ordinary databases must still report unused pages"
+                );
+            }
+        }
+    }
 
     /// A weighted step must leave the same exact total as the weighted sum
     /// computed in 128-bit arithmetic, including when the i64 part wraps.
