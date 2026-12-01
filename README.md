@@ -93,7 +93,9 @@ The upstream sync workflow needs a `TURSO_UPSTREAM_SYNC_TOKEN` or `DEVOLUTIONSBO
 
 ## Updating Turso versions
 
-When moving to a new upstream Turso release, the bump touches four surfaces in the same PR:
+When moving to a new upstream Turso release, first sync the upstream mirror and tags to `origin` using the **Sync Turso upstream** workflow, and confirm the new `upstream/vX.Y.Z` tag exists there. A local sync without `-Push` does not publish the tag required by preflight.
+
+The bump touches four surfaces in the same PR:
 
 1. Workflow `env` block in `.github/workflows/turso-dotnet.yml`: `TURSO_VERSION`, `TURSO_RELEASE_TAG`, `TURSO_UPSTREAM_TAG`, and `TURSO_SOURCE_REF`. Reset `PACKAGE_REVISION` to `0`.
 2. `.gitmodules`: the `branch = downstream/vX.Y.Z` line under `[submodule "turso-src"]`.

@@ -156,9 +156,13 @@ jobs:
             throw ".gitmodules tracks '$SubmoduleBranch' but TURSO_SOURCE_REF is '$Env:TURSO_SOURCE_REF'."
           }
 
-          & git fetch --no-tags origin "+refs/heads/$($Env:TURSO_SOURCE_REF):refs/remotes/origin/$($Env:TURSO_SOURCE_REF)" "+refs/tags/$($Env:TURSO_UPSTREAM_TAG):refs/tags/$($Env:TURSO_UPSTREAM_TAG)"
+          & git fetch --no-tags origin "+refs/heads/$($Env:TURSO_SOURCE_REF):refs/remotes/origin/$($Env:TURSO_SOURCE_REF)"
           if ($LASTEXITCODE -ne 0) {
-            throw "Unable to fetch $Env:TURSO_SOURCE_REF and $Env:TURSO_UPSTREAM_TAG."
+            throw "Unable to fetch downstream branch $Env:TURSO_SOURCE_REF from origin."
+          }
+          & git fetch --no-tags origin "+refs/tags/$($Env:TURSO_UPSTREAM_TAG):refs/tags/$($Env:TURSO_UPSTREAM_TAG)"
+          if ($LASTEXITCODE -ne 0) {
+            throw "Unable to fetch mirrored tag $Env:TURSO_UPSTREAM_TAG from origin. Check that the tag exists on origin and run the Sync Turso upstream workflow if it is missing."
           }
           & git merge-base --is-ancestor $TursoSourceCommit "refs/remotes/origin/$($Env:TURSO_SOURCE_REF)"
           if ($LASTEXITCODE -ne 0) {
