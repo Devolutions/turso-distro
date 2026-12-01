@@ -20690,7 +20690,11 @@ mod tests {
                 assert_eq!(state.get_register(0).get_value(), &Value::Null);
             } else {
                 assert!(
-                    state.get_register(0).get_value().to_string().contains("Page 2: never used"),
+                    state
+                        .get_register(0)
+                        .get_value()
+                        .to_string()
+                        .contains("Page 2: never used"),
                     "ordinary databases must still report unused pages"
                 );
             }

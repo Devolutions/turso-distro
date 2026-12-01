@@ -22,9 +22,9 @@ use crate::namespace::is_reserved_object_name;
 use crate::namespace::{NamespaceId, NamespaceRef};
 
 use crate::schema::{
-    create_table, translate_ident_to_string_literal, type_registry_key,
-    BTreeTable, Column, Schema, SchemaObjectType, StructDef, Table, TypeDef,
-    TypeDefKind, UnionDef, SQLITE_SEQUENCE_TABLE_NAME, TURSO_TYPES_TABLE_NAME,
+    create_table, translate_ident_to_string_literal, type_registry_key, BTreeTable, Column, Schema,
+    SchemaObjectType, StructDef, Table, TypeDef, TypeDefKind, UnionDef, SQLITE_SEQUENCE_TABLE_NAME,
+    TURSO_TYPES_TABLE_NAME,
 };
 use crate::stats::STATS_TABLE;
 use crate::storage::pager::CreateBTreeFlags;
