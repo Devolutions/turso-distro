@@ -321,7 +321,8 @@ fn verified(candidate: Option<String>, rendered: String) -> String {
 /// constraints differently than the stored text does.
 fn verified_table(candidate: Option<String>, rendered: String) -> String {
     let table = |sql: &str| {
-        crate::SqliteDialect.parse_table_sql(sql, 0)
+        crate::SqliteDialect
+            .parse_table_sql(sql, 0)
             .ok()
             .map(|table| table.to_sql())
     };
@@ -340,8 +341,7 @@ pub(crate) fn create_sql(input: &str, rendered: String) -> String {
 }
 
 pub(crate) fn alter_sql(old: &str, rendered: String, statement: &str) -> String {
-    let Ok(Some(Cmd::Stmt(Stmt::AlterTable(alter)))) =
-        Parser::new(statement.as_bytes()).next_cmd()
+    let Ok(Some(Cmd::Stmt(Stmt::AlterTable(alter)))) = Parser::new(statement.as_bytes()).next_cmd()
     else {
         return rendered;
     };
@@ -353,9 +353,11 @@ pub(crate) fn alter_sql(old: &str, rendered: String, statement: &str) -> String 
         turso_core::ast::AlterTableBody::DropColumn(column) => {
             drop_column_sql(old, column.as_str(), rendered)
         }
-        turso_core::ast::AlterTableBody::RenameTo(name) => {
-            renamed_sql(old, rendered, Some(&format!("\"{}\"", name.as_str().replace('"', "\"\""))))
-        }
+        turso_core::ast::AlterTableBody::RenameTo(name) => renamed_sql(
+            old,
+            rendered,
+            Some(&format!("\"{}\"", name.as_str().replace('"', "\"\""))),
+        ),
         turso_core::ast::AlterTableBody::RenameColumn { new, .. } => {
             renamed_sql(old, rendered, Some(&new.as_ident()))
         }

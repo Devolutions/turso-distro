@@ -11926,11 +11926,9 @@ pub fn op_function(
 
             if let Some(new_sql) = new_sql {
                 let new_sql = match sql {
-                    Value::Text(old) if connection.db.in_rollback_journal_mode() => {
-                        connection.dialect().preserve_alter_sql(
-                            old.as_str(), new_sql, &program.sql,
-                        )
-                    }
+                    Value::Text(old) if connection.db.in_rollback_journal_mode() => connection
+                        .dialect()
+                        .preserve_alter_sql(old.as_str(), new_sql, &program.sql),
                     _ => new_sql,
                 };
                 state.registers.set_text(*dest + 4, Text::from(new_sql))?;

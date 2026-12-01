@@ -775,7 +775,9 @@ pub fn call_builtin_scalar(
             };
             let sql = match old.get_value() {
                 Value::Text(old) => connection.dialect().preserve_alter_sql(
-                    old.as_str(), rendered.as_str().to_string(), statement.as_str(),
+                    old.as_str(),
+                    rendered.as_str().to_string(),
+                    statement.as_str(),
                 ),
                 _ => rendered.as_str().to_string(),
             };

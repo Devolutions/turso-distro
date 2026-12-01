@@ -6,9 +6,7 @@ use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::time::Duration;
 use tempfile::TempDir;
-use turso_core::{
-    ConnectOpts, Connection, Database, DatabaseOpts, LimboError, OpenFlags, Value,
-};
+use turso_core::{ConnectOpts, Connection, Database, DatabaseOpts, LimboError, OpenFlags, Value};
 use turso_sqlite::SqliteDialect;
 
 /// The write and read version bytes of the header (1 for a rollback journal,
@@ -126,7 +124,9 @@ fn test_rollback_journal_database_stays_in_rollback_journal_mode() {
     let dir = TempDir::new().unwrap();
     let path = create_rollback_journal_database(dir.path());
     let db = open_in_turso(&path, true);
-    let conn = db.connect(ConnectOpts::new(turso_core::SessionRole::Superuser)).unwrap();
+    let conn = db
+        .connect(ConnectOpts::new(turso_core::SessionRole::Superuser))
+        .unwrap();
     conn.execute("INSERT INTO t(b) VALUES ('from turso')")
         .unwrap();
     // While Turso has the database open, the file is as SQLite left it: the
@@ -165,7 +165,9 @@ fn test_rollback_journal_database_shared_with_sqlite() {
     let dir = TempDir::new().unwrap();
     let path = create_rollback_journal_database(dir.path());
     let db = open_in_turso(&path, true);
-    let conn = db.connect(ConnectOpts::new(turso_core::SessionRole::Superuser)).unwrap();
+    let conn = db
+        .connect(ConnectOpts::new(turso_core::SessionRole::Superuser))
+        .unwrap();
     let sqlite = open_in_sqlite(&path);
     assert_eq!(
         turso_texts(&conn, "SELECT b FROM t"),
@@ -219,7 +221,9 @@ fn test_rollback_journal_database_locks_against_sqlite() {
     let dir = TempDir::new().unwrap();
     let path = create_rollback_journal_database(dir.path());
     let db = open_in_turso(&path, true);
-    let conn = db.connect(ConnectOpts::new(turso_core::SessionRole::Superuser)).unwrap();
+    let conn = db
+        .connect(ConnectOpts::new(turso_core::SessionRole::Superuser))
+        .unwrap();
     let sqlite = open_in_sqlite(&path);
 
     // A SQLite writer holding EXCLUSIVE keeps Turso from reading.
@@ -288,7 +292,9 @@ fn test_rollback_journal_open_while_sqlite_holds_exclusive() {
         .execute_batch("BEGIN EXCLUSIVE; UPDATE t SET b = 'pending';")
         .unwrap();
     let db = open_in_turso(&path, true);
-    let conn = db.connect(ConnectOpts::new(turso_core::SessionRole::Superuser)).unwrap();
+    let conn = db
+        .connect(ConnectOpts::new(turso_core::SessionRole::Superuser))
+        .unwrap();
     assert!(is_busy(&turso_query(&conn, "SELECT b FROM t")));
     assert!(matches!(
         conn.execute("CREATE TABLE t(x)"),
@@ -305,7 +311,9 @@ fn test_rollback_journal_commit_waits_for_sqlite_reader() {
     let dir = TempDir::new().unwrap();
     let path = create_rollback_journal_database(dir.path());
     let db = open_in_turso(&path, true);
-    let conn = db.connect(ConnectOpts::new(turso_core::SessionRole::Superuser)).unwrap();
+    let conn = db
+        .connect(ConnectOpts::new(turso_core::SessionRole::Superuser))
+        .unwrap();
     conn.set_busy_timeout(Duration::from_secs(10));
 
     let reader = std::thread::spawn({
@@ -366,7 +374,9 @@ fn test_rollback_journal_hot_journal_is_rolled_back() {
     );
 
     let db = open_in_turso(&crashed_path, true);
-    let conn = db.connect(ConnectOpts::new(turso_core::SessionRole::Superuser)).unwrap();
+    let conn = db
+        .connect(ConnectOpts::new(turso_core::SessionRole::Superuser))
+        .unwrap();
     assert_eq!(turso_texts(&conn, "SELECT b FROM t ORDER BY a"), before);
     assert!(!side_file(&crashed_path, "-journal").exists());
     drop(conn);
@@ -403,7 +413,9 @@ fn test_rollback_journal_leftover_wal_is_checkpointed() {
     assert!(has_side_file(&crashed_path, "-wal"));
 
     let db = open_in_turso(&crashed_path, true);
-    let conn = db.connect(ConnectOpts::new(turso_core::SessionRole::Superuser)).unwrap();
+    let conn = db
+        .connect(ConnectOpts::new(turso_core::SessionRole::Superuser))
+        .unwrap();
     assert_eq!(
         turso_texts(&conn, "SELECT b FROM t ORDER BY a"),
         rows(&["from sqlite", "in the wal"])
@@ -428,7 +440,9 @@ fn test_rollback_journal_read_only_database_sees_sqlite_commits() {
     let dir = TempDir::new().unwrap();
     let path = create_rollback_journal_database(dir.path());
     let db = open_in_turso_with(&path, OpenFlags::ReadOnly, true);
-    let conn = db.connect(ConnectOpts::new(turso_core::SessionRole::Superuser)).unwrap();
+    let conn = db
+        .connect(ConnectOpts::new(turso_core::SessionRole::Superuser))
+        .unwrap();
     assert_eq!(
         turso_texts(&conn, "SELECT b FROM t"),
         rows(&["from sqlite"])
@@ -453,7 +467,9 @@ fn test_rollback_journal_large_transaction() {
     let dir = TempDir::new().unwrap();
     let path = create_rollback_journal_database(dir.path());
     let db = open_in_turso(&path, true);
-    let conn = db.connect(ConnectOpts::new(turso_core::SessionRole::Superuser)).unwrap();
+    let conn = db
+        .connect(ConnectOpts::new(turso_core::SessionRole::Superuser))
+        .unwrap();
     conn.execute("PRAGMA cache_size = 10").unwrap();
     conn.execute("BEGIN").unwrap();
     for i in 0..2000 {
@@ -485,7 +501,9 @@ fn test_rollback_journal_database_goes_to_wal_without_the_option() {
     let dir = TempDir::new().unwrap();
     let path = create_rollback_journal_database(dir.path());
     let db = open_in_turso(&path, false);
-    let conn = db.connect(ConnectOpts::new(turso_core::SessionRole::Superuser)).unwrap();
+    let conn = db
+        .connect(ConnectOpts::new(turso_core::SessionRole::Superuser))
+        .unwrap();
     conn.execute("INSERT INTO t(b) VALUES ('from turso')")
         .unwrap();
     conn.close().unwrap();
@@ -505,7 +523,9 @@ fn test_wal_database_stays_wal_with_the_option() {
     .unwrap();
     drop(conn);
     let db = open_in_turso(&path, true);
-    let conn = db.connect(ConnectOpts::new(turso_core::SessionRole::Superuser)).unwrap();
+    let conn = db
+        .connect(ConnectOpts::new(turso_core::SessionRole::Superuser))
+        .unwrap();
     conn.execute("INSERT INTO t(b) VALUES ('from turso')")
         .unwrap();
     conn.close().unwrap();
@@ -574,7 +594,9 @@ fn test_rollback_journal_vacuum() {
         Arc::new(SqliteDialect),
     )
     .unwrap();
-    let conn = db.connect(ConnectOpts::new(turso_core::SessionRole::Superuser)).unwrap();
+    let conn = db
+        .connect(ConnectOpts::new(turso_core::SessionRole::Superuser))
+        .unwrap();
 
     // A SQLite read transaction keeps VACUUM out.
     sqlite.execute_batch("BEGIN").unwrap();
@@ -706,7 +728,9 @@ fn test_rollback_journal_option_on_in_memory_database() {
         Arc::new(SqliteDialect),
     )
     .unwrap();
-    let conn = db.connect(ConnectOpts::new(turso_core::SessionRole::Superuser)).unwrap();
+    let conn = db
+        .connect(ConnectOpts::new(turso_core::SessionRole::Superuser))
+        .unwrap();
     conn.execute("CREATE TABLE t(a)").unwrap();
     conn.execute("INSERT INTO t VALUES ('in memory')").unwrap();
     assert_eq!(turso_texts(&conn, "SELECT a FROM t"), rows(&["in memory"]));
@@ -763,7 +787,9 @@ fn test_rollback_journal_schema_text_matches_sqlite() {
         Arc::new(SqliteDialect),
     )
     .unwrap();
-    let conn = db.connect(ConnectOpts::new(turso_core::SessionRole::Superuser)).unwrap();
+    let conn = db
+        .connect(ConnectOpts::new(turso_core::SessionRole::Superuser))
+        .unwrap();
     for statement in SCHEMA_SCRIPT {
         sqlite.execute_batch(statement).unwrap();
         conn.execute(statement)
